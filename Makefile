@@ -6,9 +6,9 @@ PYTHON := venv/bin/python3
 SHELL = /bin/bash -c
 .SHELLFLAGS = -e
 
-NOTEBOOK_FILES := $(shell find _notebooks -name '*.ipynb')
+NOTEBOOK_FILES := $(shell find _notebooks -name '*.ipynb' 2>/dev/null)
 DESTINATION_DIRECTORY = _posts
-MARKDOWN_FILES := $(patsubst _notebooks/%.ipynb,$(DESTINATION_DIRECTORY)/%_IPYNB_2_.md,$(NOTEBOOK_FILES))
+MARKDOWN_FILES := $(foreach notebook,$(NOTEBOOK_FILES),$(if $(wildcard $(notebook)),$(patsubst _notebooks/%.ipynb,$(DESTINATION_DIRECTORY)/%_IPYNB_2_.md,$(notebook))))
 
 ###########################################
 # Project Selection Logic
@@ -281,9 +281,10 @@ clean-courses:
 	@python3 scripts/split_multi_course_files.py clean
 
 # Notebook and DOCX conversion
-convert: $(MARKDOWN_FILES) convert-docx
-$(DESTINATION_DIRECTORY)/%_IPYNB_2_.md: _notebooks/%.ipynb
-	@mkdir -p $(@D)
+# The conversion script handles nested notebook paths under _notebooks/projects/...
+# directly, so avoid depending on a generated per-file target list that can go stale.
+convert: convert-docx
+	@mkdir -p $(DESTINATION_DIRECTORY)
 	@$(PYTHON) -c "from scripts.convert_notebooks import convert_notebooks; convert_notebooks()"
 
 # Single notebook conversion (faster for development)
